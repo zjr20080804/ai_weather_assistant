@@ -1,0 +1,11 @@
+# 版本与本地验证环境一致，避免“本地能跑、镜像装出另一套”
+fastapi==0.141.1
+uvicorn[standard]==0.54.0
+langchain==1.4.3
+langchain-openai==1.6.6
+langgraph==1.2.12
+langgraph-checkpoint-redis==0.5.2
+redis==8.1.0
+httpx==0.28.1
+python-dotenv==1.2.3
+pydantic==2.13.5

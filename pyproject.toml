@@ -1,0 +1,29 @@
+[project]
+name = "ai-weather-assistant"
+version = "0.1.0"
+description = "小晴 · 有记忆的天气对话助手"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "fastapi==0.141.1",
+    "uvicorn[standard]==0.54.0",
+    "langchain==1.4.3",
+    "langchain-openai==1.6.6",
+    "langgraph==1.2.12",
+    "langgraph-checkpoint-redis==0.5.2",
+    "redis==8.1.0",
+    "httpx==0.28.1",
+    "python-dotenv==1.2.3",
+    "pydantic==2.13.5",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=8",
+    "pytest-asyncio>=0.24",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "integration: 需要真实服务、网络和 LLM（设置 RUN_INTEGRATION=1 后运行）",
+]

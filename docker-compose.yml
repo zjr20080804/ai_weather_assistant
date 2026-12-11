@@ -1,0 +1,68 @@
+services:
+  redis:
+    # Redis Stack = Redis + RedisJSON + RediSearch
+    # LangGraph 的 RedisSaver 依赖 FT.* 命令，普通 redis 镜像跑不起来
+    image: redis/redis-stack-server:7.2.0-v10
+    container_name: aw-redis
+    ports:
+      - "127.0.0.1:6379:6379"
+    volumes:
+      - redis_data:/data
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      args:
+        PIP_INDEX_URL: ${PIP_INDEX_URL:-https://pypi.org/simple}
+    image: ghcr.io/zjr20080804/ai_weather_assistant:${IMAGE_TAG:-0.1.0}
+    container_name: aw-app
+    depends_on:
+      redis:
+        condition: service_healthy
+    ports:
+      # 只绑回环，对外由 Nginx 反代；需要局域网访问时改成 0.0.0.0
+      - "127.0.0.1:${APP_PORT:-8000}:8000"
+    environment:
+      - REDIS_URL=redis://redis:6379/0
+      - DEEPSEEK_API_KEY=${DEEPSEEK_API_KEY:?DEEPSEEK_API_KEY 未设置}
+      - DEEPSEEK_API_URL=${DEEPSEEK_API_URL:-https://api.deepseek.com/v1}
+      - MODEL=${MODEL:-deepseek-flash}
+      - REDIS_TTL_MINUTES=${REDIS_TTL_MINUTES:-10080}
+      - WEATHER_TIMEOUT=${WEATHER_TIMEOUT:-12}
+      - WEATHER_RETRIES=${WEATHER_RETRIES:-1}
+      - LOG_LEVEL=${LOG_LEVEL:-INFO}
+      - TZ=Asia/Shanghai
+    restart: unless-stopped
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    healthcheck:
+      # 没有 /health，用 TCP 连接确认进程已经在监听
+      test:
+        [
+          "CMD",
+          "python",
+          "-c",
+          "import socket; socket.create_connection(('127.0.0.1', 8000), 2)",
+        ]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 20s
+
+volumes:
+  redis_data:
